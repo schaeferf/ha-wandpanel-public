@@ -1,0 +1,25 @@
+# --- Gradle / Android ---
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# --- Werkzeuge ---
+.idea/
+*.iml
+__pycache__/
+*.pyc
+
+# --- Betriebssystem ---
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Zugangsdaten ---
+.env
+secrets.yaml

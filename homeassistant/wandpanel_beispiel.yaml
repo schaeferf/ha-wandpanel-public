@@ -1,0 +1,89 @@
+# Beispielkonfiguration für das HA Wandpanel
+# ------------------------------------------
+# TABLET_IP     feste IP des Tablets (im Router reservieren)
+# TOKEN         Fernsteuerungs-Token aus den App-Einstellungen
+# Die Entitäten binary_sensor.flur_bewegung und notify.mobile_app_mein_handy
+# sind Beispiele und durch eigene zu ersetzen.
+#
+# Das Token gehört nicht in ein öffentliches Repository. Wer seine
+# Konfiguration teilt, legt die vollständigen URLs in secrets.yaml ab und
+# schreibt hier  url: !secret wandpanel_screen_on
+#
+# sensor.wandpanel_akku legt die App selbst über die REST-API an, sobald
+# HA-URL und Zugriffstoken eingetragen sind.
+
+rest_command:
+  wandpanel_screen_off:
+    url: "http://TABLET_IP:2323/screen/off?token=TOKEN"
+  wandpanel_screen_on:
+    url: "http://TABLET_IP:2323/screen/on?token=TOKEN"
+  wandpanel_reload:
+    url: "http://TABLET_IP:2323/reload?token=TOKEN"
+  wandpanel_brightness:
+    # data: {v: 40}   0..100, -1 = Systemhelligkeit
+    url: "http://TABLET_IP:2323/brightness?v={{ v }}&token=TOKEN"
+  wandpanel_url:
+    # data: {u: "https://homeassistant.example.org/lovelace/0"}
+    url: "http://TABLET_IP:2323/url?u={{ u | urlencode }}&token=TOKEN"
+  wandpanel_say:
+    # data: {text: "Es klingelt", volume: 45, wake: 1}
+    # wake: 0 spricht, ohne den Bildschirm zu wecken
+    url: >-
+      http://TABLET_IP:2323/say?text={{ text | urlencode }}&volume={{
+      volume | default(45) }}&wake={{ wake | default(1) }}&token=TOKEN
+
+automation:
+  # Das Ausschalten übernimmt die App selbst (Minuten ohne Berührung).
+  - id: wandpanel_bewegung
+    alias: "Wandpanel – Bewegung weckt das Panel"
+    mode: restart
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.flur_bewegung
+        to: "on"
+    condition:
+      - condition: template
+        value_template: "{{ state_attr('sensor.wandpanel_akku', 'screen') == 'off' }}"
+    action:
+      - service: rest_command.wandpanel_screen_on
+      - choose:
+          - conditions:
+              - condition: time
+                after: "23:00:00"
+                before: "06:30:00"
+            sequence:
+              - service: rest_command.wandpanel_brightness
+                data:
+                  v: 10
+
+  - id: wandpanel_nachts_aus
+    alias: "Wandpanel – nachts aus"
+    trigger:
+      - platform: time
+        at: "23:00:00"
+    action:
+      - service: rest_command.wandpanel_screen_off
+
+  - id: wandpanel_morgens_an
+    alias: "Wandpanel – morgens an"
+    trigger:
+      - platform: time
+        at: "06:30:00"
+    action:
+      - service: rest_command.wandpanel_screen_on
+      - service: rest_command.wandpanel_brightness
+        data:
+          v: -1
+
+  - id: wandpanel_akku_niedrig
+    alias: "Wandpanel – Akku niedrig"
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.wandpanel_akku
+        below: 25
+        for: "00:30:00"
+    action:
+      - service: notify.mobile_app_mein_handy
+        data:
+          title: "Wandpanel"
+          message: "Akku bei {{ states('sensor.wandpanel_akku') }} % – lädt das Tablet?"

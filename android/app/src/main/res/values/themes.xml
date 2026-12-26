@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Vollbild ohne Titelleiste. Der Fensterhintergrund ist das, was vor
+         der ersten gezeichneten Seite zu sehen ist - bei hellem Panel muss er
+         weiß sein, sonst blitzt beim Start Schwarz auf. Die Nacht-Fassung in
+         values-night/ greift, wenn die Activity den uiMode auf dunkel setzt
+         (siehe attachBaseContext). -->
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/white</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
